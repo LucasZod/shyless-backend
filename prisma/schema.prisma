@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  password      String?
+  role          UserRole       @default(USER)
+  planId        String?
+  plan          Plan?          @relation(fields: [planId], references: [id])
+  conversations Conversation[]
+  deletedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Plan {
+  id        String    @id @default(cuid())
+  name      String
+  price     Int
+  limits    Json
+  deletedAt DateTime?
+  users     User[]
+}
+
+model Conversation {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  mode      ConversationMode
+  messages  Json             @default("[]")
+  status    ConversationStatus @default(ACTIVE)
+  metadata  Json?
+  deletedAt DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ConversationMode {
+  INTERVIEW
+  PRESENTATION
+  CONVERSATION
+}
+
+enum ConversationStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
